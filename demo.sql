@@ -1,0 +1,13 @@
+SET NAMES utf8mb4;
+INSERT INTO category(cid,cname) VALUES(1,'百货');
+INSERT INTO categorysecond(csid,csname,cid) VALUES(1,'日用',1);
+INSERT INTO product(pid,pname,market_price,shop_price,is_hot,pdate,csid,state) VALUES (1,'玻璃杯',16,12,1,'2025-04-01 09:00:00',1,1);
+INSERT INTO product(pid,pname,market_price,shop_price,is_hot,pdate,csid,state) VALUES (2,'午餐盒',23,19,1,'2025-04-02 09:00:00',1,1);
+INSERT INTO product(pid,pname,market_price,shop_price,is_hot,pdate,csid,state) VALUES (3,'便签本',30,26,0,'2025-04-03 09:00:00',1,1);
+INSERT INTO product(pid,pname,market_price,shop_price,is_hot,pdate,csid,state) VALUES (4,'毛巾',37,33,0,'2025-04-04 09:00:00',1,1);
+INSERT INTO product(pid,pname,market_price,shop_price,is_hot,pdate,csid,state) VALUES (5,'收纳袋',44,40,0,'2025-04-05 09:00:00',1,1);
+INSERT INTO product(pid,pname,market_price,shop_price,is_hot,pdate,csid,state) VALUES (6,'帆布包',51,47,0,'2025-04-06 09:00:00',1,1);
+INSERT INTO product(pid,pname,market_price,shop_price,is_hot,pdate,csid,state) VALUES (7,'折叠伞',58,54,1,'2025-04-07 09:00:00',1,1);
+INSERT INTO product(pid,pname,market_price,shop_price,is_hot,pdate,csid,state) VALUES (8,'台灯',65,61,1,'2025-04-08 09:00:00',1,1);
+INSERT INTO product(pid,pname,market_price,shop_price,is_hot,pdate,csid,state) VALUES (9,'马克杯',72,68,0,'2025-04-09 09:00:00',1,1);
+INSERT INTO product(pid,pname,market_price,shop_price,is_hot,pdate,csid,state) VALUES (10,'保温瓶',79,75,1,'2025-04-10 09:00:00',1,1);

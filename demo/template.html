@@ -1,0 +1,48 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><title>百货商城 · 首页选品核对</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#31261d;background:#f7f3eb;font:18px "Microsoft YaHei",sans-serif}main{width:1120px;margin:24px auto}header,section,nav,footer{display:flex;align-items:center;justify-content:space-between}header{font-size:23px;color:#96402a;border-bottom:2px solid #e6d9c5;padding-bottom:15px}small,footer{font-size:17px;color:#765548}h1{font-size:34px;margin:16px 0}strong{color:#9d3a20;font-size:23px}nav{padding:12px;border-radius:14px;background:#633523}button{font:inherit;padding:8px 24px;border-radius:9px;border:none;background:transparent;color:white;cursor:pointer}button[aria-pressed=true]{background:#ffe0a5;color:#472413}table{width:100%;border-spacing:0;margin:18px 0;background:#fff;border-radius:14px;overflow:hidden;text-align:left}td,th{padding:9px 24px;height:43px;border-bottom:1px solid #efe8de}thead{background:#eddec9}td:first-child{font-weight:bold;color:#9a452a}b{background:#e3f1e8;color:#1f6453;font-size:16px;padding:3px 12px;border-radius:6px}footer{border-top:1px solid #e5d6c8;padding-top:15px}em{font-style:normal;color:#a33f21}
+#shelf{margin:18px 0}h2{font-size:22px;margin:15px 0 9px}article{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}figure{background:white;border-radius:14px;border:1px solid #ebdecb;margin:0;padding:16px;display:flex;align-items:center;gap:14px}figure span{display:block;background:#ede6da;padding:19px 11px;border-radius:12px;color:#885b45;font-weight:bold}figure.both span{background:#f9d68d;color:#642711}figure strong{display:block;font-size:20px;margin-bottom:7px}figure small{font-size:17px}button{padding:9px 16px}</style><main><header>百货商城　 /　 首页选品核对<small>SSM　 ·　 本地只读　 /　 模拟商品</small></header>
+<section><h1 id="title"></h1><strong id="count"></strong></section>
+<nav><button>商品档案</button><button>热门栏</button><button>新品栏</button><button>两栏重合</button><button>轮播候选</button><button>两栏合并</button><button>首页对照</button></nav><div id="shelf" hidden></div>
+<table><thead><tr><th>编号</th><th>品名</th><th>上架日期</th><th>热门标记</th><th>热门栏</th><th>新品栏</th><th>轮播候选</th></tr></thead><tbody>@ROWS@</tbody></table>
+<footer><span id="note"></span><em>按上架时间倒序　 /　 同时上架按编号倒序</em></footer></main>
+<script>
+const body=document.querySelector('tbody'),all=Array.from(body.rows),tabs=document.querySelectorAll('button');
+const shelf=document.querySelector('#shelf');
+for (const [key,title] of [['h','热门商品'],['f','最新商品']]){
+ const h=document.createElement('h2'),grid=document.createElement('article');
+ h.textContent=title;
+ shelf.append(h,grid);
+ for (const r of all.filter(r=>r.dataset[key]==='true')){
+  const card=document.createElement('figure'),id=document.createElement('span'),label=document.createElement('div');
+  const name=document.createElement('strong'),price=document.createElement('small');
+  if(r.dataset.h==='true' && r.dataset.f==='true')card.className='both';
+  id.textContent=r.cells[0].textContent;
+  name.textContent=r.cells[1].textContent;
+  price.textContent='￥'+Number(r.dataset.price).toFixed(2)+'　 /　 '+r.cells[2].textContent;
+  label.append(name,price);
+  card.append(id,label);
+  grid.append(card);
+ }
+}
+const views=[
+ ['十款商品，哪些排进首页？','有热门标记的商品不一定进入热门栏。',r=>true],
+ ['五款有标记，热门栏取四款','玻璃杯最早上架，排在热门栏的四个名额之外。',r=>r.h==='true'],
+ ['新品栏按上架时间取八款','午餐盒虽在热门栏，却比新品栏的八款都早。',r=>r.f==='true'],
+ ['三个编号同时出现在两栏','保温瓶、台灯和折叠伞都占了两个展示位置。',r=>r.h==='true'&&r.f==='true'],
+ ['轮播候选取热门栏前三款','沿用首页控制器的截取规则，午餐盒没有进入候选。',r=>r.s==='true'],
+ ['十二个位置，九款不同商品','按商品编号合并，4 + 8 − 3 = 9。',r=>r.h==='true'||r.f==='true']
+,['首页两栏，哪些商品重复了？','金色编号同时出现在两栏。价格与日期取自模拟商品。',r=>r.h==='true'||r.f==='true']
+];
+function show(i){
+ const [title,note,test]=views[i],rows=all.filter(r=>test(r.dataset));
+ body.replaceChildren(...rows);
+ document.querySelector('table').hidden=i===6;
+ shelf.hidden=i!==6;
+ document.querySelector('#title').textContent=title;
+ document.querySelector('#note').textContent=note;
+ document.querySelector('#count').textContent=i===6?'12 个位置　/　9 款商品':rows.length+' 款商品';
+ tabs.forEach((t,j)=>t.setAttribute('aria-pressed',i===j));
+}
+tabs.forEach((t,i)=>t.onclick=()=>show(i));show(0);
+</script></html>
