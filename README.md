@@ -1,34 +1,63 @@
-# 百货商城｜SSM 首页选品与去重实验
+# 百货商城管理系统（Spring MVC、Spring、MyBatis）
 
 [99源码网 · 百货商城项目介绍](https://ym.maptoface.com/archives/59016)
 
-用十款模拟商品复现热门、新品和轮播的取数过程。想先看结果可直接翻阅下方七张运行图。
+商城前台按分类组织商品，首页分别展示热门商品和新品。后台负责维护分类、商品和订单。本仓库保留原站业务源码与 JSP 页面，并提供一个可以单独运行的首页选品核对程序。要验证商品排序，只需准备 Java 和样例数据库。
 
-![百货商城双栏运行结果](docs/7.jpg)
+## 原系统界面与业务流程
 
-图中六个高亮位置对应三款商品。截图来自新增的离线核对页，使用模拟数据和项目中的商品查询逻辑。原 JSP 页面、登录、支付和后台交易流程未做端到端验证。
+![原系统商城首页](store.jpg)
 
+**商城首页**　访客从左侧分类或顶部搜索框查找商品。页面右侧的热门和新品来自两次查询，同一商品可以同时出现。会员从详情页加入购物车，核对数量后填写收货信息并提交订单。
+
+![原系统二级分类管理](categories.jpg)
+
+**后台分类管理**　管理员可在左侧切换一级分类、二级分类和商品管理。图中二级分类列表提供分页、编辑和删除入口。排查前台分类缺少商品时，可先核对商品与二级分类的关联。
+
+两张图均来自原商城历史运行资料。公开版未包含原始商品图库、账号和交易数据。下文的十款模拟商品仅用于验证选品逻辑，名称和价格与图中不同。
+
+## 代码结构
+
+| 路径 | 阅读入口 |
+| --- | --- |
+| WebRoot/WEB-INF/jsp | JSP 模板，首页查看 indexnew.jsp |
+| src/com/shop/controller | indexController 负责首页，cartController 和 orderController 处理购物车与订单，CategorySecondController 管理二级分类 |
+| src/com/shop/serviceImpl | ProductServiceImpl 设置选品条件、排序和分页 |
+| src/com/shop/mapper、po | MyBatis 映射、实体和查询条件 |
+| config/spring、config/mybatis | 旧站的 Spring 和 MyBatis 配置 |
+| schema.sql、demo.sql | 表结构与模拟数据 |
+| src/ShelfReport.java、demo/template.html | 独立报表入口和静态页面模板 |
+
+### 版本与配置
+
+原站依赖 Servlet 容器。历史清单包含 Spring Core 3.2.0.M1、MyBatis 3.2.7、MyBatis-Spring 1.2.3 和 Connector/J 5.1.29，详见 [旧站依赖](legacy-dependencies.md)。原站 config/jdbc.properties 预留了数据库连接占位符。恢复站点需另行补齐组件、配置容器和资源映射，当前构建不提供完整站点启动包。
+
+独立程序使用 pom.xml 声明的 MyBatis 3.5.19 和 Connector/J 8.0.28，编译依赖包含 Spring MVC 5.0.0.RELEASE。ShelfReport 直接读取 SHOP_URL、SHOP_USER 和 SHOP_PASSWORD，调用商品服务生成本地 HTML，无需启动 Servlet 容器。
 
 ## 在 Windows 运行离线核对页
 
 准备 JDK 8、Maven 和隔离的 MySQL 5.7 实例。在仓库根目录打开 MySQL 客户端，用有建库权限的本地账户逐行执行以下命令。请使用全新的空库，建表脚本会重建表。
 
-    CREATE DATABASE shop_sample CHARACTER SET utf8mb4;
-    USE shop_sample;
-    SOURCE schema.sql
-    SOURCE demo.sql
+```sql
+CREATE DATABASE shop_sample CHARACTER SET utf8mb4;
+USE shop_sample;
+SOURCE schema.sql
+SOURCE demo.sql
+```
 
 为该库准备只有 SELECT 权限的本地用户。在仓库根目录用 PowerShell 执行以下命令，按提示输入该用户的凭据。首次构建需要下载依赖。
 
-    $env:SHOP_URL = 'jdbc:mysql://127.0.0.1:3306/shop_sample?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8'
-    $cred = Get-Credential -Message '本地只读用户'
-    $env:SHOP_USER = $cred.UserName
-    $env:SHOP_PASSWORD = $cred.GetNetworkCredential().Password
-    mvn compile dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
-    $cp = (Get-Content target/classpath.txt -Raw).Trim()
-    java -cp "target/classes;$cp" ShelfReport
-    Remove-Item Env:SHOP_PASSWORD
-    Start-Process ./target/report.html
+```powershell
+$env:SHOP_URL = 'jdbc:mysql://127.0.0.1:3306/shop_sample?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8'
+$cred = Get-Credential -Message '本地只读用户'
+$env:SHOP_USER = $cred.UserName
+$env:SHOP_PASSWORD = $cred.GetNetworkCredential().Password
+mvn compile dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
+$cp = (Get-Content target/classpath.txt -Raw).Trim()
+java -cp "target/classes;$cp" ShelfReport
+Remove-Item Env:SHOP_PASSWORD
+Start-Process ./target/report.html
+```
 
 在生成的静态报告里依次切换各栏，确认热门为 10、08、07、02，新品为 10 至 03。数据库变化后需要再次运行 Java 程序生成报告。
 
@@ -48,45 +77,12 @@ ProductMapper.xml 的 selectByExample 引用了 fenye。ProductExample 中 begin
     example.setBeginPage(0);
     example.setEnd(11);
 
-## 改一条记录验证推断
+## 验证与排错
 
-在一次性样例库把 02 的热门标记改为 0，重新生成报告。预计 01 补入热门第四位，新品保持原样。此时两栏依旧覆盖九款，只有比对编号才能发现商品发生了替换。做回归测试时应同时检查顺序和成员。
-## 图 1　12 个位置，几款商品？
-
-![选品核对 1](docs/1.jpg)
-
-给百货商城放进十款模拟商品，每天上架一款。先在离线核对页记下编号和热门标记，再看首页两个栏目分别选中了谁。
-
-## 图 2　热门栏按销量排吗？
-
-![选品核对 2](docs/2.jpg)
-
-五款商品带有热门标记。查询先筛标记，再按上架时间倒序取四款。最早上架的玻璃杯排在第五，刚好落在展示范围外。
-
-## 图 3　新品为什么少了午餐盒？
-
-![选品核对 3](docs/3.jpg)
-
-新品栏按日期取前八款，编号从 10 排到 03。午餐盒虽然进了热门栏，但上架时间排在第九，所以新品栏里找不到它。
-
-## 图 4　重复的三款在哪里？
-
-![选品核对 4](docs/4.jpg)
-
-把热门栏里的编号逐个拿到新品栏里找，保温瓶、台灯、折叠伞都出现了两次。马克杯只进了新品栏，正好可以用来核对。
-
-## 图 5　轮播也选中了这三款
-
-![选品核对 5](docs/5.jpg)
-
-轮播候选取热门列表的前三款。这次恰好与两栏重合的商品一致。试着把最早上架的玻璃杯调到最新，再对照两组编号。
-
-## 图 6　最后数出九款商品
-
-![选品核对 6](docs/6.jpg)
-
-热门四个位置，新品八个位置，有三款各重复一次。按编号去重后，首页共展示九款商品。轮播复用热门商品，不会增加种类。
-
+- 十款样本中，热门与新品有三款重合。两个栏目合计十二个位置，按商品编号去重后应剩九款。
+- 连接失败时，确认运行 Java 的终端已设置三个环境变量，端口和库名与导入时一致。命令执行后会清除密码变量，再次运行需重新设置。
+- 若找不到 ShelfReport，确认 Maven 构建成功并生成 target/classes 和 target/classpath.txt。模板读取失败时，从包含 demo 目录的仓库根目录执行命令。
+- 本地验证覆盖编译、模拟数据查询和报表展示。原 JSP 页面、登录、支付和后台交易流程未经端到端验证。
 
 ## 源码范围与许可
 
